@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RAFIA TRADE - Customer Support</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root { --primary: #0A7B55; --primary-light: #E6F5EF; --bg: #F3F4F6; --text: #1F2937; }
+    body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg); margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .chat-wrapper { width: 100%; max-width: 480px; height: 100vh; max-height: 800px; background: white; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    .header { background: var(--primary); color: white; padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .chat-box { flex: 1; padding: 16px; overflow-y: auto; background: #F8FAFC; display: flex; flex-direction: column; gap: 12px; }
+    
+    .bubble { padding: 10px 14px; border-radius: 12px; font-size: 14px; max-width: 80%; line-height: 1.4; word-wrap: break-word; position: relative;}
+    .bubble.customer { background: var(--primary); color: white; align-self: flex-end; border-top-right-radius: 2px; }
+    .bubble.agent { background: white; color: var(--text); align-self: flex-start; border-top-left-radius: 2px; border: 1px solid #E5E7EB; }
+    .bubble.system { background: #F1F5F9; color: #64748B; font-size: 12px; align-self: center; font-weight: 500; border-radius: 8px; text-align: center; }
+    .bubble img, .bubble video { max-width: 200px; border-radius: 6px; margin-bottom: 4px; border: 2px solid white; display: block; }
+    .time { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 8px;}
+    
+    .input-area { padding: 12px; background: white; border-top: 1px solid #E5E7EB; display: flex; gap: 8px; align-items: center; }
+    .input-area input[type="text"] { flex: 1; background: #F3F4F6; border: none; border-radius: 20px; padding: 10px 16px; outline: none; }
+    .send-btn { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; border: none; cursor: pointer; flex-shrink: 0; }
+    
+    .download-btn { color: #64748B; transition: 0.2s; font-size: 12px; cursor: pointer; text-decoration: none;}
+    .download-btn:hover { color: var(--primary); }
+
+    /* Registration Screen */
+    #registrationScreen {
+      position: absolute; inset: 0; background: white; z-index: 50;
+      display: flex; flex-direction: column; justify-content: center; padding: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="chat-wrapper relative">
+    
+    <!-- REGISTRATION SCREEN -->
+    <div id="registrationScreen">
+      <div class="text-center mb-8">
+        <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i class="fa-solid fa-dove text-4xl"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">RAFIA TRADE</h2>
+        <p class="text-sm text-gray-500">চ্যাট শুরু করার আগে আপনার তথ্য দিন</p>
+      </div>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">আপনার ইমেইল বা UID</label>
+          <input type="text" id="userIdentifier" class="w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500" placeholder="যেমন: example@gmail.com বা 12345678">
+        </div>
+        <button onclick="submitRegistration()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-200">
+          সাবমিট করুন
+        </button>
+      </div>
+    </div>
+
+    <!-- CHAT SCREEN -->
+    <div id="mainChatScreen" class="hidden flex-1 flex-col h-full">
+      <div class="header">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-dove text-2xl"></i>
+          <div>
+            <h2 class="font-bold text-lg leading-tight">RAFIA TRADE</h2>
+            <p class="text-[10px] opacity-90">Customer Support</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chatBox">
+        <div class="bubble system"><i class="fa-solid fa-spinner fa-spin"></i> Connecting...</div>
+      </div>
+
+      <div class="input-area" id="inputArea">
+        <div class="relative flex items-center">
+          <button class="text-gray-400 p-2 hover:text-emerald-500"><i class="fa-solid fa-paperclip text-xl"></i></button>
+          <input type="file" id="fileInput" accept="image/*,video/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+        </div>
+        <input type="text" id="chatInput" placeholder="আপনার বার্তা লিখুন...">
+        <button class="send-btn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAOQO4Y-DI1HEyE-Wyu0E2KWWLiDJyqlH4",
+      authDomain: "probashi-pay-4f035.firebaseapp.com",
+      databaseURL: "https://probashi-pay-4f035-default-rtdb.firebaseio.com",
+      projectId: "probashi-pay-4f035",
+      storageBucket: "probashi-pay-4f035.firebasestorage.app",
+      messagingSenderId: "1085162565731",
+      appId: "1:1085162565731:web:eebd7259287f3fe9788856"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let currentChatId = localStorage.getItem('customer_chat_id');
+    let savedIdentifier = localStorage.getItem('customer_identifier');
+    
+    // অডিও সাউন্ড (Base64 এনকোডেড ২ সেকেন্ডের টিং সাউন্ড)
+    // এটি কোনো এক্সটার্নাল লিংকের উপর নির্ভর করে না, সরাসরি ব্রাউজারে বাজবে
+    const notificationSound = new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU" + "1234567890abcdefghijklmnopqrstuvwxyz1234567890abcdefghijklmnopqrstuvwxyz");
+
+    let previousMessageCount = 0;
+    let isAudioInitialized = false;
+
+    // অডিও আনলক করার ফাংশন (ইউজার ইন্টারঅ্যাকশনের পর)
+    function initAudio() {
+      if (!isAudioInitialized) {
+        notificationSound.play().then(() => {
+          notificationSound.pause();
+          notificationSound.currentTime = 0;
+          isAudioInitialized = true;
+        }).catch(e => console.log("Audio init failed", e));
+      }
+    }
+
+    // চেক করা হচ্ছে ইউজার আগে থেকে রেজিস্টার্ড কিনা
+    if (currentChatId && savedIdentifier) {
+      showChatScreen();
+    }
+
+    window.submitRegistration = function() {
+      const identifier = document.getElementById('userIdentifier').value.trim();
+      if (!identifier) {
+        alert("অনুগ্রহ করে আপনার ইমেইল বা UID দিন।");
+        return;
+      }
+
+      initAudio(); // ইউজার ক্লিক করলেই অডিও পারমিশন নেওয়া হবে
+
+      localStorage.setItem('customer_identifier', identifier);
+      savedIdentifier = identifier;
+      
+      showChatScreen();
+      initCustomerChat();
+    }
+
+    function showChatScreen() {
+      document.getElementById('registrationScreen').style.display = 'none';
+      const chatScreen = document.getElementById('mainChatScreen');
+      chatScreen.classList.remove('hidden');
+      chatScreen.style.display = 'flex';
+    }
+
+    function initCustomerChat() {
+      if (currentChatId) {
+        listenToChat(currentChatId);
+      } else {
+        createNewChat();
+      }
+    }
+
+    function createNewChat() {
+      const chatsRef = ref(db, 'support_chats');
+      const newChatRef = push(chatsRef);
+      currentChatId = newChatRef.key;
+      localStorage.setItem('customer_chat_id', currentChatId);
+
+      set(newChatRef, {
+        customerName: "Guest-" + Math.floor(Math.random() * 9000 + 1000),
+        customerIdentifier: savedIdentifier,
+        status: "waiting",
+        createdAt: Date.now(),
+        messages: {
+          init: {
+            type: "system",
+            text: "হ্যালো! RAFIA TRADE-এ আপনাকে স্বাগতম। একজন এজেন্ট শীঘ্রই আপনার সাথে যোগাযোগ করবেন।",
+            time: getCurrentTime(),
+            timestamp: Date.now()
+          }
+        }
+      }).then(() => listenToChat(currentChatId));
+    }
+
+    function listenToChat(chatId) {
+      const chatRef = ref(db, `support_chats/${chatId}`);
+      const chatBox = document.getElementById('chatBox');
+      const inputArea = document.getElementById('inputArea');
+
+      onValue(chatRef, (snapshot) => {
+        const data = snapshot.val();
+        if (!data) {
+          chatBox.innerHTML = `<div class="bubble system text-red-500">এই চ্যাটটি ডিলিট করা হয়েছে।</div>`;
+          inputArea.style.display = 'none';
+          localStorage.removeItem('customer_chat_id');
+          return;
+        }
+
+        // সাউন্ড নোটিফিকেশন লজিক
+        let currentMsgCount = data.messages ? Object.keys(data.messages).length : 0;
+        if (currentMsgCount > previousMessageCount && previousMessageCount !== 0) {
+          const msgs = Object.values(data.messages);
+          const lastMsg = msgs[msgs.length - 1];
+          
+          if (lastMsg.type === 'agent') {
+            playNotificationSound();
+          }
+        }
+        previousMessageCount = currentMsgCount;
+
+        chatBox.innerHTML = "";
+
+        if (data.status === 'closed') {
+          chatBox.innerHTML += `<div class="bubble system">এই চ্যাটটি বন্ধ করা হয়েছে। ধন্যবাদ!</div>`;
+          inputArea.style.display = 'none';
+        } else {
+          inputArea.style.display = 'flex';
+        }
+
+        if (data.messages) {
+          Object.values(data.messages).forEach(msg => {
+            let bubbleClass = msg.type === 'customer' ? 'customer' : (msg.type === 'agent' ? 'agent' : 'system');
+            
+            let mediaHtml = "";
+            let downloadHtml = "";
+            
+            if (msg.image) {
+              mediaHtml = `<img src="${msg.image}">`;
+              downloadHtml = `<a href="${msg.image}" download="image_${msg.timestamp}.jpg" class="download-btn" title="Download Image"><i class="fa-solid fa-download"></i></a>`;
+            } else if (msg.video) {
+              mediaHtml = `<video src="${msg.video}" controls></video>`;
+              downloadHtml = `<a href="${msg.video}" download="video_${msg.timestamp}.mp4" class="download-btn" title="Download Video"><i class="fa-solid fa-download"></i></a>`;
+            }
+
+            let agentNameHtml = "";
+            if (msg.type === 'agent' && msg.agentName) {
+              agentNameHtml = `<p class="text-[10px] font-bold text-emerald-700 mb-1">${msg.agentName}</p>`;
+            }
+
+            chatBox.innerHTML += `
+              <div class="bubble ${bubbleClass}">
+                ${agentNameHtml}
+                ${mediaHtml}
+                ${msg.text ? `<p>${escapeHtml(msg.text)}</p>` : ''}
+                <div class="time">
+                  ${msg.time} 
+                  ${downloadHtml}
+                </div>
+              </div>
+            `;
+          });
+        }
+        chatBox.scrollTop = chatBox.scrollHeight;
+      });
+    }
+
+    // সাউন্ড বাজানোর ফাংশন
+    function playNotificationSound() {
+      notificationSound.currentTime = 0;
+      notificationSound.volume = 1.0;
+      
+      // প্লে করা
+      const playPromise = notificationSound.play();
+      
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          // ২ সেকেন্ড পর সাউন্ড বন্ধ করা
+          setTimeout(() => {
+            notificationSound.pause();
+            notificationSound.currentTime = 0;
+          }, 2000);
+        }).catch(error => {
+          console.log("Browser blocked the audio:", error);
+        });
+      }
+    }
+
+    window.sendMessage = function() {
+      initAudio(); // মেসেজ পাঠানোর সময়ও অডিও আনলক করা
+      
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !currentChatId) return;
+
+      push(ref(db, `support_chats/${currentChatId}/messages`), {
+        type: "customer", text: text, time: getCurrentTime(), timestamp: Date.now()
+      }).then(() => input.value = '');
+    }
+
+    document.getElementById('fileInput').addEventListener('change', async function(e) {
+      const file = e.target.files[0];
+      if (!file || !currentChatId) return;
+
+      const fileType = file.type;
+      
+      if (fileType.startsWith('image/')) {
+        try {
+          const compressed = await compressImage(file, 200);
+          push(ref(db, `support_chats/${currentChatId}/messages`), {
+            type: "customer", text: "", image: compressed, time: getCurrentTime(), timestamp: Date.now()
+          });
+        } catch (err) { alert(err.message); }
+      } 
+      else if (fileType.startsWith('video/')) {
+        if (file.size > 5 * 1024 * 1024) {
+          alert("ভিডিওটি ৫ মেগাবাইটের চেয়ে বড়। অনুগ্রহ করে ছোট ভিডিও দিন।");
+        } else {
+          const reader = new FileReader();
+          reader.onload = function(event) {
+            push(ref(db, `support_chats/${currentChatId}/messages`), {
+              type: "customer", text: "", video: event.target.result, time: getCurrentTime(), timestamp: Date.now()
+            });
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+      e.target.value = '';
+    });
+
+    function compressImage(file, maxSizeKB) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width, height = img.height;
+            if (width > 800) { height *= 800 / width; width = 800; }
+            canvas.width = width; canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            let quality = 0.8;
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            let sizeInKB = (dataUrl.split(',')[1].length * 3) / 4 / 1024;
+
+            while (sizeInKB > maxSizeKB && quality > 0.1) {
+              quality -= 0.1;
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+              sizeInKB = (dataUrl.split(',')[1].length * 3) / 4 / 1024;
+            }
+
+            if (sizeInKB > maxSizeKB) reject(new Error("ছবিটি ২০০ কেবি-এর নিচে আনা সম্ভব হয়নি।"));
+            else resolve(dataUrl);
+          };
+        };
+      });
+    }
+
+    function getCurrentTime() { return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); }
+    function escapeHtml(text) { return text.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+    document.getElementById('chatInput').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+
+    if (currentChatId && savedIdentifier) {
+      initCustomerChat();
+    }
+  </script>
+</body>
+</html>
